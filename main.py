@@ -1272,8 +1272,12 @@ class App:
                 if len(parts) >= 2 and parts[1] == "device":
                     devs.append(parts[0])
             self.adb_device_combo["values"] = devs if devs else ["no devices"]
-            if devs and not self.adb_device_var.get():
-                self.adb_device_var.set(devs[0])
+            if devs:
+                if (not self.adb_device_var.get().strip() or
+                        self.adb_device_var.get().strip() not in devs):
+                    self.adb_device_var.set(devs[0])
+            else:
+                self.adb_device_var.set("no devices")
         except Exception as e:
             self.append_log(f"adb devices failed: {e}")
 
