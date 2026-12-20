@@ -757,12 +757,27 @@ class App:
         # adb over wifi connect helper
         adb_conn = tk.Frame(adb_card, bg=CARD)
         adb_conn.pack(fill="x", pady=(0, 6))
-        tk.Label(adb_conn, text="ADB Wi-Fi IP (optional)", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
+        # Pairing row (Android 11+ wireless debugging)
+        pair_row = tk.Frame(adb_conn, bg=CARD)
+        pair_row.pack(fill="x", pady=2)
+        tk.Label(pair_row, text="Pair (Android 11+):", bg=CARD, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(side="left")
+        self.adb_pair_addr = tk.StringVar(value="")
+        tk.Entry(pair_row, textvariable=self.adb_pair_addr, bg=CARD2, fg=TEXT, insertbackground=TEXT, relief="flat",
+                 font=("Segoe UI", 9), width=22, highlightthickness=1, highlightbackground=BORDER).pack(side="left", padx=6, ipady=3)
+        tk.Label(pair_row, text="code", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
+        self.adb_pair_code = tk.StringVar(value="")
+        tk.Entry(pair_row, textvariable=self.adb_pair_code, bg=CARD2, fg=TEXT, insertbackground=TEXT, relief="flat",
+                 font=("Segoe UI", 9), width=8, highlightthickness=1, highlightbackground=BORDER).pack(side="left", padx=6, ipady=3)
+        self._button(pair_row, "Pair", self._adb_pair, secondary=True).pack(side="left", padx=4)
+        # Connect row
+        conn_row = tk.Frame(adb_conn, bg=CARD)
+        conn_row.pack(fill="x", pady=2)
+        tk.Label(conn_row, text="Connect:", bg=CARD, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(side="left")
         self.adb_wifi_ip = tk.StringVar(value="")
-        tk.Entry(adb_conn, textvariable=self.adb_wifi_ip, bg=CARD2, fg=TEXT, insertbackground=TEXT, relief="flat",
-                 font=("Segoe UI", 9), width=18, highlightthickness=1, highlightbackground=BORDER).pack(side="left", padx=6, ipady=3)
-        self._button(adb_conn, "adb connect", self._adb_wifi_connect, secondary=True).pack(side="left", padx=4)
-        tk.Label(adb_conn, text="(enable Wireless debugging on phone first)", bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(side="left", padx=6)
+        tk.Entry(conn_row, textvariable=self.adb_wifi_ip, bg=CARD2, fg=TEXT, insertbackground=TEXT, relief="flat",
+                 font=("Segoe UI", 9), width=22, highlightthickness=1, highlightbackground=BORDER).pack(side="left", padx=6, ipady=3)
+        self._button(conn_row, "adb connect", self._adb_wifi_connect, secondary=True).pack(side="left", padx=4)
+        tk.Label(conn_row, text="IP or IP:port (default 5555)", bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(side="left", padx=6)
         self.adb_text.tag_config("err", foreground="#dc2626")
         self.adb_proc = None
         self.adb_thread = None
@@ -1220,12 +1235,26 @@ class App:
                 self.root.after(0, lambda: self.progress_label.config(text="100%"))
         self.client.send_apk(path, progress_cb=progress, done_cb=done)
 
-    def _adb_wifi_connect(self):
-        ip = self.adb_wifi_ip.get().strip()
-        if not ip or not ADB:
+    def _adb_pair(self):
+        addr = self.adb_pair_addr.get().strip()
+        code = self.adb_pair_code.get().strip()
+        if not addr or not code or not ADB:
             return
         try:
-            r = subprocess.run([ADB, "connect", f"{ip}:5555"], capture_output=True, text=True, timeout=15)
+            r = subprocess.run([ADB, "pair", addr, code], capture_output=True, text=True, timeout=20)
+            self.append_log((r.stdout + r.stderr).strip())
+        except Exception as e:
+            self.append_log(f"adb pair failed: {e}")
+        self._adb_refresh_devices()
+
+    def _adb_wifi_connect(self):
+        addr = self.adb_wifi_ip.get().strip()
+        if not addr or not ADB:
+            return
+        if ":" not in addr:
+            addr = f"{addr}:5555"
+        try:
+            r = subprocess.run([ADB, "connect", addr], capture_output=True, text=True, timeout=20)
             self.append_log((r.stdout + r.stderr).strip())
         except Exception as e:
             self.append_log(f"adb connect failed: {e}")

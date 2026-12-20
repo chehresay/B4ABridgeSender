@@ -53,6 +53,7 @@ Edit the tool paths near the top of `main.py` if your Android SDK is installed e
 
 - The Proxy tab uses port `8888` by default (port `8080` is often in use).
 - Keep-alive pings keep the B4A-Bridge connection stable.
+- For wireless ADB on Android 11+, use the **Pair** button with the pairing IP:port and 6-digit code shown on the phone, then **adb connect** with the connection IP:port.
 
 ## License
 
